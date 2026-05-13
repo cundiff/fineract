@@ -26,11 +26,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
 import java.io.StringWriter;
-import java.net.Authenticator;
 import java.net.HttpURLConnection;
-import java.net.PasswordAuthentication;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -85,11 +84,13 @@ public class TemplateMergeService {
 
                 mappersMustache.execute(stringWriter, scopes);
                 String url = stringWriter.toString();
+                boolean includeAuthorization = false;
                 if (!url.startsWith("http")) {
                     url = scopes.get("BASE_URI") + url;
+                    includeAuthorization = true;
                 }
                 try {
-                    scopes.put(entry.getKey(), getMapFromUrl(url));
+                    scopes.put(entry.getKey(), getMapFromUrl(url, includeAuthorization));
                 } catch (final IOException e) {
                     log.error("getCompiledMapFromMappers() failed", e);
                 }
@@ -99,8 +100,8 @@ public class TemplateMergeService {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> getMapFromUrl(final String url) throws IOException {
-        final HttpURLConnection connection = getConnection(url);
+    private Map<String, Object> getMapFromUrl(final String url, final boolean includeAuthorization) throws IOException {
+        final HttpURLConnection connection = getConnection(url, includeAuthorization);
 
         final String response = getStringFromInputStream(connection.getInputStream());
         HashMap<String, Object> result = new HashMap<>();
@@ -112,7 +113,7 @@ public class TemplateMergeService {
         return result;
     }
 
-    private HttpURLConnection getConnection(final String url) {
+    private HttpURLConnection getConnection(final String url, final boolean includeAuthorization) throws IOException {
         if (fineractProperties.getTemplate() != null && fineractProperties.getTemplate().isRegexWhitelistEnabled()) {
             boolean whitelisted = false;
 
@@ -133,34 +134,28 @@ public class TemplateMergeService {
             }
         }
 
-        String authToken = ThreadLocalContextUtil.getAuthToken();
-        if (authToken == null) {
-            final String name = SecurityContextHolder.getContext().getAuthentication().getName();
-            final String password = SecurityContextHolder.getContext().getAuthentication().getCredentials().toString();
-
-            Authenticator.setDefault(new Authenticator() {
-
-                @Override
-                protected PasswordAuthentication getPasswordAuthentication() {
-                    return new PasswordAuthentication(name, password.toCharArray());
-                }
-            });
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        if (includeAuthorization) {
+            setAuthorizationHeader(connection);
         }
 
-        HttpURLConnection connection = null;
-        try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
-            if (authToken != null) {
-                connection.setRequestProperty("Authorization", "Basic " + authToken);// NOSONAR
-            }
-
-            connection.setDoInput(true);
-
-        } catch (IOException e) {
-            log.error("getConnection() failed, return null", e);
-        }
-
+        connection.setDoInput(true);
         return connection;
+    }
+
+    private void setAuthorizationHeader(HttpURLConnection connection) {
+        String authToken = ThreadLocalContextUtil.getAuthToken();
+        if (authToken != null) {
+            connection.setRequestProperty("Authorization", "Basic " + authToken);// NOSONAR
+            return;
+        }
+
+        final var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getCredentials() != null) {
+            final String credentials = authentication.getName() + ":" + authentication.getCredentials();
+            final String encodedCredentials = Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
+            connection.setRequestProperty("Authorization", "Basic " + encodedCredentials);// NOSONAR
+        }
     }
 
     @SuppressWarnings("unchecked")
