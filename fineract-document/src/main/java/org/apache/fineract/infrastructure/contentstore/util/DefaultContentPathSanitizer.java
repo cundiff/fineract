@@ -18,30 +18,45 @@
  */
 package org.apache.fineract.infrastructure.contentstore.util;
 
+import static java.util.Objects.requireNonNull;
+
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
-import org.apache.fineract.infrastructure.core.config.FineractProperties;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.fineract.infrastructure.contentstore.exception.ContentPathSanitizerException;
 import org.springframework.stereotype.Component;
 
 @Slf4j
-@RequiredArgsConstructor
 @Component
 public class DefaultContentPathSanitizer implements ContentPathSanitizer {
 
-    private final FineractProperties properties;
-
     @Override
     public String sanitize(String path) {
-        final var sanitizedPath = Path.of(path).normalize().toString();
+        requireNonNull(path, "Path missing");
+
+        final Path sanitizedPath;
+        try {
+            sanitizedPath = Path.of(path).normalize();
+        } catch (InvalidPathException e) {
+            throw new ContentPathSanitizerException("Invalid content path");
+        }
+
+        if (sanitizedPath.isAbsolute() || startsWithParentDirectory(sanitizedPath) || StringUtils.isBlank(sanitizedPath.toString())) {
+            throw new ContentPathSanitizerException("Content path must stay within the configured content root");
+        }
 
         if (log.isDebugEnabled()) {
-            final var fileName = FilenameUtils.getName(sanitizedPath).toLowerCase();
+            final var fileName = FilenameUtils.getName(sanitizedPath.toString()).toLowerCase();
 
             log.debug("Path: {} -> {} ({})", path, sanitizedPath, fileName);
         }
 
-        return sanitizedPath;
+        return sanitizedPath.toString();
+    }
+
+    private boolean startsWithParentDirectory(Path path) {
+        return path.getNameCount() > 0 && "..".equals(path.getName(0).toString());
     }
 }
