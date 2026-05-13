@@ -66,15 +66,15 @@ public class DocumentWritePlatformServiceImpl implements DocumentWritePlatformSe
             requireNonNull(request.getFileName(), "File name parameter required");
             requireNonNull(request.getStream(), "Document content required");
 
+            final var fileName = getSafeFileName(request.getFileName());
             // TODO: make "prefix" configurable
-            var path = getPath(STORE_PREFIX, request.getEntityType(), request.getEntityId(), request.getFileName(),
-                    storeService.getDelimiter());
+            var path = getPath(STORE_PREFIX, request.getEntityType(), request.getEntityId(), fileName, storeService.getDelimiter());
 
             path = storeService.upload(path, request.getStream(), request.getType());
 
             final var doc = new Document().setParentEntityType(request.getEntityType()).setParentEntityId(request.getEntityId())
-                    .setName(Optional.ofNullable(request.getName()).orElse(request.getFileName())).setFileName(request.getFileName())
-                    .setSize(request.getSize()).setType(request.getType()).setDescription(request.getDescription()).setLocation(path)
+                    .setName(Optional.ofNullable(request.getName()).orElse(fileName)).setFileName(fileName).setSize(request.getSize())
+                    .setType(request.getType()).setDescription(request.getDescription()).setLocation(path)
                     .setStorageType(storeService.getType().getValue());
 
             documentRepository.save(doc);
@@ -98,7 +98,7 @@ public class DocumentWritePlatformServiceImpl implements DocumentWritePlatformSe
 
             if (StringUtils.isNotEmpty(request.getFileName())) {
                 // TODO: make "prefix" configurable
-                path = getPath(STORE_PREFIX, request.getEntityType(), request.getEntityId(), request.getFileName(),
+                path = getPath(STORE_PREFIX, request.getEntityType(), request.getEntityId(), getSafeFileName(request.getFileName()),
                         storeService.getDelimiter());
             }
 
@@ -112,7 +112,7 @@ public class DocumentWritePlatformServiceImpl implements DocumentWritePlatformSe
 
                 if (request.getStream() != null && StringUtils.isNotEmpty(path) && !Strings.CI.equals(doc.getLocation(), path)) {
                     storeService.delete(doc.getLocation());
-                    storeService.upload(path, request.getStream(), request.getType());
+                    path = storeService.upload(path, request.getStream(), request.getType());
                     doc.setLocation(path);
                     doc.setFileName(FilenameUtils.getName(path));
                 }
@@ -168,6 +168,17 @@ public class DocumentWritePlatformServiceImpl implements DocumentWritePlatformSe
         requireNonNull(fileName);
         requireNonNull(delimiter);
 
-        return String.join(delimiter, prefix, entityType, String.valueOf(entityId), fileName);
+        return String.join(delimiter, prefix, entityType, String.valueOf(entityId), getSafeFileName(fileName));
+    }
+
+    private String getSafeFileName(final String fileName) {
+        requireNonNull(fileName);
+
+        final var safeFileName = FilenameUtils.getName(fileName);
+        if (StringUtils.isBlank(safeFileName)) {
+            throw new IllegalArgumentException("File name must include a file name");
+        }
+
+        return safeFileName;
     }
 }
