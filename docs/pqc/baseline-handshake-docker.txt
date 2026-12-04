@@ -1,0 +1,149 @@
+# Fineract TLS handshake baseline
+# Captured: 2026-12-04 17:26:31 UTC
+# Target:   https://localhost:8443/fineract-provider (README Docker path: jibDockerBuild + docker compose -f docker-compose-development.yml (MariaDB 12.2, image fineract:latest))
+# Client:   OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)
+# Server:   container azul/zulu-openjdk-alpine:21, openjdk "21.0.13.1" Zulu21.54+201-CA / embedded Tomcat (Spring Boot), JSSE provider
+
+================================================================
+## 1. Default negotiation: openssl s_client -connect localhost:8443 -brief
+================================================================
+depth=0 C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+verify error:num=18:self-signed certificate
+depth=0 C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+verify error:num=10:certificate has expired
+notAfter=May  6 22:12:44 2024 GMT
+notAfter=May  6 22:12:44 2024 GMT
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Peer certificate: C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+Hash used: SHA256
+Signature type: RSA-PSS
+Verification error: certificate has expired
+Server Temp Key: X25519, 253 bits
+DONE
+
+================================================================
+## 2. Full default handshake: openssl s_client -connect localhost:8443
+##    (certificate PEM body elided)
+================================================================
+depth=0 C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+verify error:num=18:self-signed certificate
+verify return:1
+depth=0 C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+verify error:num=10:certificate has expired
+notAfter=May  6 22:12:44 2024 GMT
+verify return:1
+depth=0 C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+notAfter=May  6 22:12:44 2024 GMT
+verify return:1
+CONNECTED(00000003)
+---
+Certificate chain
+ 0 s:C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+   i:C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: May  9 22:12:44 2014 GMT; NotAfter: May  6 22:12:44 2024 GMT
+---
+Server certificate
+[certificate PEM elided]
+subject=C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+issuer=C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: RSA-PSS
+Server Temp Key: X25519, 253 bits
+---
+SSL handshake has read 1431 bytes and written 391 bytes
+Verification error: certificate has expired
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Server public key is 2048 bit
+Secure Renegotiation IS NOT supported
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+Early data was not sent
+Verify return code: 10 (certificate has expired)
+---
+DONE
+
+================================================================
+## 3. Forced TLS 1.2: openssl s_client -tls1_2 -brief
+================================================================
+depth=0 C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+verify error:num=18:self-signed certificate
+depth=0 C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+verify error:num=10:certificate has expired
+notAfter=May  6 22:12:44 2024 GMT
+notAfter=May  6 22:12:44 2024 GMT
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.2
+Ciphersuite: ECDHE-RSA-AES256-GCM-SHA384
+Peer certificate: C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+Hash used: SHA256
+Signature type: RSA-PSS
+Verification error: certificate has expired
+Server Temp Key: X25519, 253 bits
+DONE
+
+================================================================
+## 4. Legacy protocols: openssl s_client -tls1 / -tls1_1 -cipher 'DEFAULT:@SECLEVEL=0'
+##    (SECLEVEL=0 so the OpenSSL 3 client is actually willing to offer them)
+================================================================
+tls1     40474FAF2D7F0000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:../ssl/record/rec_layer_s3.c:1599:SSL alert number 70
+tls1_1   40775D41607F0000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:../ssl/record/rec_layer_s3.c:1599:SSL alert number 70
+
+================================================================
+## 5. Server certificate
+================================================================
+No extensions in certificate
+subject=C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+issuer=C = Unknown, ST = Unknown, L = Unknown, O = Mifos.org, OU = Unknown, CN = localhost
+notBefore=May  9 22:12:44 2014 GMT
+notAfter=May  6 22:12:44 2024 GMT
+                Public-Key: (2048 bit)
+            Public Key Algorithm: rsaEncryption
+        Signature Algorithm: sha256WithRSAEncryption
+    Signature Algorithm: sha256WithRSAEncryption
+
+================================================================
+## 6. Key-exchange groups accepted (TLS 1.3, one group offered at a time)
+================================================================
+X25519           ACCEPTED  Server Temp Key: X25519, 253 bits
+X448             ACCEPTED  Server Temp Key: X448, 448 bits
+P-256            ACCEPTED  Server Temp Key: ECDH, prime256v1, 256 bits
+P-384            ACCEPTED  Server Temp Key: ECDH, secp384r1, 384 bits
+P-521            ACCEPTED  Server Temp Key: ECDH, secp521r1, 521 bits
+ffdhe2048        ACCEPTED  Server Temp Key: DH, 2048 bits
+ffdhe3072        ACCEPTED  Server Temp Key: DH, 3072 bits
+ffdhe4096        ACCEPTED  Server Temp Key: DH, 4096 bits
+X25519MLKEM768   CLIENT-UNSUPPORTED (OpenSSL 3.0.13 cannot offer this group)
+MLKEM768         CLIENT-UNSUPPORTED (OpenSSL 3.0.13 cannot offer this group)
+
+================================================================
+## 7. TLS 1.3 cipher suites accepted (one offered at a time)
+================================================================
+ACCEPTED  TLS_AES_256_GCM_SHA384
+ACCEPTED  TLS_AES_128_GCM_SHA256
+ACCEPTED  TLS_CHACHA20_POLY1305_SHA256
+
+================================================================
+## 8. TLS 1.2 cipher suites accepted (each OpenSSL TLS1.2 suite offered alone)
+================================================================
+ACCEPTED  ECDHE-RSA-AES256-GCM-SHA384  [Server Temp Key: X25519, 253 bits]
+ACCEPTED  DHE-RSA-AES256-GCM-SHA384  [Server Temp Key: DH, 2048 bits]
+ACCEPTED  ECDHE-RSA-CHACHA20-POLY1305  [Server Temp Key: X25519, 253 bits]
+ACCEPTED  DHE-RSA-CHACHA20-POLY1305  [Server Temp Key: DH, 2048 bits]
+ACCEPTED  ECDHE-RSA-AES128-GCM-SHA256  [Server Temp Key: X25519, 253 bits]
+ACCEPTED  DHE-RSA-AES128-GCM-SHA256  [Server Temp Key: DH, 2048 bits]
+ACCEPTED  ECDHE-RSA-AES256-SHA384  [Server Temp Key: X25519, 253 bits]
+ACCEPTED  DHE-RSA-AES256-SHA256  [Server Temp Key: DH, 2048 bits]
+ACCEPTED  ECDHE-RSA-AES128-SHA256  [Server Temp Key: X25519, 253 bits]
+ACCEPTED  DHE-RSA-AES128-SHA256  [Server Temp Key: DH, 2048 bits]
+ACCEPTED  ECDHE-RSA-AES256-SHA  [Server Temp Key: X25519, 253 bits]
+ACCEPTED  DHE-RSA-AES256-SHA  [Server Temp Key: DH, 2048 bits]
+ACCEPTED  ECDHE-RSA-AES128-SHA  [Server Temp Key: X25519, 253 bits]
+ACCEPTED  DHE-RSA-AES128-SHA  [Server Temp Key: DH, 2048 bits]
+(all other suites in 'openssl ciphers ALL:@SECLEVEL=0' were rejected)

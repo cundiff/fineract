@@ -18,14 +18,15 @@
 # under the License.
 
 # Captures the TLS handshake baseline of a locally running Fineract (read-only probe).
-H=localhost; P=8443
+# Optional env: HOST, PORT, TARGET_DESC (how the server was started), SERVER_DESC (server JDK/runtime).
+H=${HOST:-localhost}; P=${PORT:-8443}
 probe() { echo | timeout 10 openssl s_client -connect $H:$P -servername $H "$@" 2>&1; }
 
 echo "# Fineract TLS handshake baseline"
 echo "# Captured: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-echo "# Target:   https://$H:$P/fineract-provider (./gradlew devRun, default application.properties)"
+echo "# Target:   https://$H:$P/fineract-provider (${TARGET_DESC:-./gradlew devRun, default application.properties})"
 echo "# Client:   $(openssl version -a | head -1)"
-echo "# Server:   $(java -version 2>&1 | head -1) / embedded Tomcat (Spring Boot), JSSE provider"
+echo "# Server:   ${SERVER_DESC:-$(java -version 2>&1 | head -1)} / embedded Tomcat (Spring Boot), JSSE provider"
 echo
 
 echo "================================================================"

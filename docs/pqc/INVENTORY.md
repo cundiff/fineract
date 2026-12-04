@@ -2,13 +2,14 @@
 
 Read-only baseline of every cryptographic use found in Fineract's code and shipped configuration, captured on branch `demo/pqc-base` (based on `develop` at `8bf3e732c`). No code was changed. Companion files:
 
-- [`baseline-handshake.txt`](baseline-handshake.txt): live `openssl s_client` capture of the HTTPS listener.
-- [`capture-handshake.sh`](capture-handshake.sh): the script that produced it.
+- [`baseline-handshake.txt`](baseline-handshake.txt): live `openssl s_client` capture of the HTTPS listener under `./gradlew devRun`.
+- [`baseline-handshake-docker.txt`](baseline-handshake-docker.txt): the same capture against the README's Docker path (Jib image `fineract:latest` on `azul/zulu-openjdk-alpine:21`, `docker-compose-development.yml`). Negotiated parameters, accepted groups and suites, and certificate are identical to `devRun`. The `docker-compose-postgresql.yml` deployment was probed with the same result.
+- [`capture-handshake.sh`](capture-handshake.sh): the script that produced both.
 
 ## How this was gathered
 
 - **Static:** searched the main (non-test) source sets of all modules, `buildSrc`, `docker/`, `kubernetes/`, and `*.properties` for JCA/JSSE APIs (`Cipher`, `KeyStore`, `SSLContext`, `TrustManager`, `MessageDigest`, `SecretKeyFactory`, `Signature`, `KeyPairGenerator`, `SecureRandom`), Spring Security encoders, Nimbus/Spring Authorization Server JWT, BouncyCastle, and TLS/SSL properties. Test-only code (`integration-tests`, `oauth2-tests`, `twofactor-tests`, e2e modules, `src/test`) is excluded except where it configures the runtime.
-- **Runtime:** ran Fineract locally (`./gradlew devRun`, JDK 21.0.13, PostgreSQL 18.7) and observed the TLS handshake, keystore contents (`keytool -list -v`), stored password hashes (`m_appuser.password`), and, in a second run with `FINERACT_SECURITY_OAUTH_ENABLED=true`, the `/oauth2/jwks` key and a minted access token's JWT header.
+- **Runtime:** ran Fineract locally (`./gradlew devRun`, JDK 21.0.13, PostgreSQL 18.7, and later the README Docker path on Zulu 21.0.13.1) and observed the TLS handshake, keystore contents (`keytool -list -v`), stored password hashes (`m_appuser.password`), and, in a second run with `FINERACT_SECURITY_OAUTH_ENABLED=true`, the `/oauth2/jwks` key and a minted access token's JWT header.
 
 ## Quantum-risk rubric
 
@@ -92,5 +93,5 @@ Several items also carry **classical** weaknesses (trust-all TLS, committed priv
 
 - Transitive library internals (Tomcat, Spring, Nimbus, AWS SDK, Kafka client) beyond the defaults observed on the wire.
 - Operator-supplied config (custom keystores, DB/Kafka TLS, external IdPs). Only shipped defaults were assessed.
-- The Docker/Jib image and `docker-compose` deployments. They weren't run because Docker isn't available on the capture host; `docker/server.xml` was reviewed statically only.
+- The external-WAR Tomcat config `docker/server.xml` was reviewed statically only. The Jib image and the `docker-compose-development.yml` / `docker-compose-postgresql.yml` deployments were run and probed. The image serves the same committed `keystore.jks` (same SHA-256 certificate fingerprint) with the same JDK-21 TLS defaults.
 - PQ group support on the server. Neither the JDK 21 server nor the OpenSSL 3.0.13 client can negotiate ML-KEM, so its absence is inferred from the JDK version, not probed.
