@@ -76,13 +76,8 @@ cargo {
             }
             jvmArgs += ' -Dspring.profiles.active=test -Dfineract.events.external.enabled=true'
             property 'cargo.start.jvmargs', jvmArgs
-            property 'cargo.tomcat.connector.keystoreFile', file("$rootDir/fineract-provider/src/main/resources/keystore.jks")
-            property 'cargo.tomcat.connector.keystorePass', 'openmf'
-            property 'cargo.tomcat.connector.keystoreType', 'JKS'
-            property 'cargo.tomcat.httpSecure', true
-            property 'cargo.tomcat.connector.sslProtocol', 'TLS'
-            property 'cargo.tomcat.connector.clientAuth', false
-            property 'cargo.protocol', 'https'
+            property 'cargo.tomcat.httpSecure', false
+            property 'cargo.protocol', 'http'
             property 'cargo.servlet.port', 8443
         }
     }
@@ -93,10 +88,6 @@ cargoStartLocal.dependsOn ':fineract-war:war'
 
 import java.net.HttpURLConnection
 import java.net.URL
-import javax.net.ssl.HttpsURLConnection
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
 
 tasks.register('waitForFineract') {
     doLast {
@@ -104,20 +95,7 @@ tasks.register('waitForFineract') {
         int waited = 0
         int interval = 5
 
-        TrustManager[] trustAllCerts = [
-            new X509TrustManager() {
-                java.security.cert.X509Certificate[] getAcceptedIssuers() { return null }
-                void checkClientTrusted(java.security.cert.X509Certificate[] certs, String authType) {}
-                void checkServerTrusted(java.security.cert.X509Certificate[] certs, String authType) {}
-            }
-        ] as TrustManager[]
-
-        SSLContext sc = SSLContext.getInstance("SSL")
-        sc.init(null, trustAllCerts, new java.security.SecureRandom())
-        HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory())
-        HttpsURLConnection.setDefaultHostnameVerifier({ hostname, session -> true })
-
-        URL url = new URL("https://localhost:8443/fineract-provider/actuator/health")
+        URL url = new URL("http://localhost:8443/fineract-provider/actuator/health")
         println "Waiting for Fineract startup (timeout: ${timeoutSeconds}s)..."
 
         while (waited < timeoutSeconds) {

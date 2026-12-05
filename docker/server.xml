@@ -62,7 +62,9 @@
                connectionTimeout="20000"
                redirectPort="8443" />
     -->
-    <!-- Define a SSL/TLS HTTP/1.1 Connector on port 8443
+    <!-- Define a SSL/TLS HTTP/1.1 Connector on port 8443.
+         The keystore is supplied outside this repository. JDK JSSE cannot present an ML-DSA leaf, so the stopgap leaf is P-384 with SHA-384 or RSA-3072 with SHA-384 or SHA-512.
+         Do not use the retired RSA-2048 keystore.
          This connector uses the NIO implementation. The default
          SSLImplementation will depend on the presence of the APR/native
          library and the useOpenSSL attribute of the

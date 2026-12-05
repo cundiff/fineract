@@ -194,7 +194,6 @@ public final class Utils {
     public static void initializeRESTAssured() {
         RestAssured.baseURI = ConfigProperties.Backend.PROTOCOL + "://" + ConfigProperties.Backend.HOST;
         RestAssured.port = ConfigProperties.Backend.PORT;
-        RestAssured.keyStore("src/main/resources/keystore.jks", "openmf");
         RestAssured.useRelaxedHTTPSValidation();
     }
 

@@ -245,9 +245,8 @@ public class TwoFactorAuthenticationTest {
     }
 
     private static void initializeRestAssured() {
-        RestAssured.baseURI = "https://localhost";
+        RestAssured.baseURI = "http://localhost";
         RestAssured.port = 8443;
-        RestAssured.keyStore("src/main/resources/keystore.jks", "openmf");
         RestAssured.useRelaxedHTTPSValidation();
     }
 

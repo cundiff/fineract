@@ -22,7 +22,7 @@ public class ConfigProperties {
 
     public static class Backend {
 
-        public static final String PROTOCOL = getValueFromEnvOrDefault("BACKEND_PROTOCOL", "https");
+        public static final String PROTOCOL = getValueFromEnvOrDefault("BACKEND_PROTOCOL", "http");
         public static final String HOST = getValueFromEnvOrDefault("BACKEND_HOST", "localhost");
         public static final Integer PORT = Integer.parseInt(getValueFromEnvOrDefault("BACKEND_PORT", "8443"));
         public static final String USERNAME = getValueFromEnvOrDefault("BACKEND_USERNAME", "mifos");
