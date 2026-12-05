@@ -18,7 +18,10 @@
  */
 package org.apache.fineract.infrastructure.security.config;
 
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.proc.SecurityContext;
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -68,6 +71,7 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.server.authorization.client.InMemoryRegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
@@ -142,6 +146,8 @@ public class AuthorizationServerConfig {
     @Order(2)
     public SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http) throws Exception {
         OAuth2AuthorizationServerConfigurer authorizationServerConfigurer = new OAuth2AuthorizationServerConfigurer();
+        authorizationServerConfigurer.authorizationServerMetadataEndpoint(
+                endpoint -> endpoint.authorizationServerMetadataCustomizer(OauthSigningJwkSource::advertiseEs384));
 
         http.securityMatcher(authorizationServerConfigurer.getEndpointsMatcher()) // only OAuth2 endpoints
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
@@ -272,8 +278,15 @@ public class AuthorizationServerConfig {
     }
 
     @Bean
+    public JWKSource<SecurityContext> jwkSource() throws Exception {
+        String location = fineractProperties.getSecurity().getOauth2().getJwkSetLocation();
+        return OauthSigningJwkSource.load(Path.of(location));
+    }
+
+    @Bean
     public OAuth2TokenCustomizer<JwtEncodingContext> tokenCustomizer() {
         return context -> {
+            context.getJwsHeader().algorithm(SignatureAlgorithm.ES384);
             UsernamePasswordAuthenticationToken authentication = context.getPrincipal();
             TenantAuthenticationDetails details = (TenantAuthenticationDetails) authentication.getDetails();
             AppUser appUser = (AppUser) authentication.getPrincipal();
