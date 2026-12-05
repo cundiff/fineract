@@ -531,6 +531,7 @@ public class FineractProperties {
         public static class FineractSecurityOAuth2Properties {
 
             private boolean enabled;
+            private String jwkSetLocation;
             private ClientProperties client;
 
             @Getter
