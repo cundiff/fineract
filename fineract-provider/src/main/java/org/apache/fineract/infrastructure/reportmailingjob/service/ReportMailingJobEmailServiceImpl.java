@@ -23,6 +23,7 @@ import jakarta.mail.internet.MimeMessage;
 import java.util.Collection;
 import java.util.Properties;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.fineract.infrastructure.core.service.SmtpCertificateVerification;
 import org.apache.fineract.infrastructure.reportmailingjob.ReportMailingJobConstants;
 import org.apache.fineract.infrastructure.reportmailingjob.data.ReportMailingJobConfigurationData;
 import org.apache.fineract.infrastructure.reportmailingjob.data.ReportMailingJobEmailData;
@@ -62,7 +63,7 @@ public class ReportMailingJobEmailServiceImpl implements ReportMailingJobEmailSe
             javaMailSenderImpl.setPort(this.getGmailSmtpPort(reportMailingJobConfigurationDataCollection));
             javaMailSenderImpl.setUsername(this.getGmailSmtpUsername(reportMailingJobConfigurationDataCollection));
             javaMailSenderImpl.setPassword(this.getGmailSmtpPassword(reportMailingJobConfigurationDataCollection));
-            javaMailSenderImpl.setJavaMailProperties(this.getJavaMailProperties(reportMailingJobConfigurationDataCollection));
+            javaMailSenderImpl.setJavaMailProperties(this.getJavaMailProperties());
 
             MimeMessage mimeMessage = javaMailSenderImpl.createMimeMessage();
 
@@ -88,12 +89,12 @@ public class ReportMailingJobEmailServiceImpl implements ReportMailingJobEmailSe
     /**
      * @return Properties object containing JavaMail properties
      **/
-    private Properties getJavaMailProperties(Collection<ReportMailingJobConfigurationData> reportMailingJobConfigurationDataCollection) {
+    private Properties getJavaMailProperties() {
         Properties properties = new Properties();
 
         properties.setProperty("mail.smtp.auth", "true");
         properties.setProperty("mail.smtp.starttls.enable", "true");
-        properties.setProperty("mail.smtp.ssl.trust", this.getGmailSmtpServer(reportMailingJobConfigurationDataCollection));
+        SmtpCertificateVerification.verifyChainAndHostname(properties);
 
         return properties;
     }

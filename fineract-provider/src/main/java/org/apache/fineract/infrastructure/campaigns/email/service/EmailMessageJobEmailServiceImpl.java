@@ -27,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.fineract.infrastructure.campaigns.email.data.EmailMessageWithAttachmentData;
 import org.apache.fineract.infrastructure.configuration.data.SMTPCredentialsData;
 import org.apache.fineract.infrastructure.configuration.service.ExternalServicesPropertiesReadPlatformService;
+import org.apache.fineract.infrastructure.core.service.SmtpCertificateVerification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
@@ -82,7 +83,6 @@ public final class EmailMessageJobEmailServiceImpl implements EmailMessageJobEma
         properties.put("mail.smtp.starttls.enable", "true");
         properties.put("mail.transport.protocol", "smtp");
         properties.put("mail.smtp.auth", "true");
-        properties.put("mail.smtp.ssl.trust", smtpCredentialsData.getHost());
         if (smtpCredentialsData.isUseTLS()) {
             // Needs to disable startTLS if the port is 465 in order to send the email successfully when using the
             // smtp.gmail.com as the host
@@ -90,6 +90,7 @@ public final class EmailMessageJobEmailServiceImpl implements EmailMessageJobEma
                 properties.put("mail.smtp.starttls.enable", "false");
             }
         }
+        SmtpCertificateVerification.verifyChainAndHostname(properties);
         return properties;
     }
 }
