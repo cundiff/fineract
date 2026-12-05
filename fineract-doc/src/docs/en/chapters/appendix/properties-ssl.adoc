@@ -26,11 +26,11 @@
 
 |server.ssl.key-store
 |FINERACT_SERVER_SSL_KEY_STORE
-|classpath:keystore.jks
+|unset. Set FINERACT_SERVER_SSL_KEY_STORE to an operator keystore. JDK 21 SunJSSE cannot present an ML-DSA leaf, so the stopgap leaf is P-384 with SHA-384 or RSA-3072 with SHA-384 or SHA-512. The retired RSA-2048 keystore is not used.
 |The property is used to specify the location of the SSL key store file that contains the server's private key and the associated certificate
 
 |server.ssl.key-store-password
 |FINERACT_SERVER_SSL_KEY_STORE_PASSWORD
-|openmf
+|unset. Set FINERACT_SERVER_SSL_KEY_STORE_PASSWORD outside the repository.
 |The property defines the password for the keystore specified under property **server.ssl.key-store**
 |===

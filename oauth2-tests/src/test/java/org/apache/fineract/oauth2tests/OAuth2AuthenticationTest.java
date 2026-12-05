@@ -96,7 +96,7 @@ public class OAuth2AuthenticationTest {
         performServerGet(requestSpec, responseSpec401, "/fineract-provider/api/v1/offices/1?" + TENANT_IDENTIFIER, null);
 
         String token = loginAndClaimToken(
-                "https://localhost:8443/fineract-provider/oauth2/authorize" + "?response_type=code&client_id=frontend-client"
+                "http://localhost:8443/fineract-provider/oauth2/authorize" + "?response_type=code&client_id=frontend-client"
                         + "&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fcallback&scope=read&state=xyz"
                         + "&code_challenge=zudG_xkz8WrPPMq2MwmFP-NRvNapCL0OD-xYWRapTsU" + "&code_challenge_method=S256",
                 requestFormSpec);
@@ -112,9 +112,8 @@ public class OAuth2AuthenticationTest {
     }
 
     private static void initializeRestAssured() {
-        RestAssured.baseURI = "https://localhost";
+        RestAssured.baseURI = "http://localhost";
         RestAssured.port = 8443;
-        RestAssured.keyStore("src/main/resources/keystore.jks", "openmf");
         RestAssured.useRelaxedHTTPSValidation();
     }
 
