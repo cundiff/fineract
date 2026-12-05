@@ -104,7 +104,7 @@ class GpgService {
 
     PGPSignature sign(InputStream is) throws IOException, PGPException, GeneralSecurityException {
 
-        PGPSignatureGenerator generator = new PGPSignatureGenerator(new BcPGPContentSignerBuilder(publicKey.getAlgorithm(), PGPUtil.SHA1));
+        PGPSignatureGenerator generator = new PGPSignatureGenerator(contentSigner(publicKey));
         generator.init(PGPSignature.BINARY_DOCUMENT, privateKey);
 
         byte[] buf = new byte[4096];
@@ -123,6 +123,17 @@ class GpgService {
             def file = new File("${it}.sha512")
             file.write result
         }
+    }
+
+    /**
+     * Bouncy Castle 1.81 OpenPGP has no ML-DSA public-key tag, so a releaser key is signed with SHA-512.
+     * SHA-1 is not used. No long-term key is generated here.
+     */
+    static BcPGPContentSignerBuilder contentSigner(PGPPublicKey publicKey) {
+        if (publicKey == null) {
+            throw new IllegalArgumentException("A release signing key is required.")
+        }
+        return new BcPGPContentSignerBuilder(publicKey.getAlgorithm(), PGPUtil.SHA512)
     }
 
     private static String calc(InputStream is, MessageDigest digest) {
