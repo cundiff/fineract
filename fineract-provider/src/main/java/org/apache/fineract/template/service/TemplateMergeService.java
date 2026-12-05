@@ -31,9 +31,6 @@ import java.net.HttpURLConnection;
 import java.net.PasswordAuthentication;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyManagementException;
-import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -160,7 +157,7 @@ public class TemplateMergeService {
 
             connection.setDoInput(true);
 
-        } catch (IOException | KeyManagementException | NoSuchAlgorithmException | KeyStoreException e) {
+        } catch (IOException e) {
             log.error("getConnection() failed, return null", e);
         }
 

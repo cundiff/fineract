@@ -68,12 +68,7 @@ public class GmailBackedPlatformEmailService implements PlatformEmailService {
         mailSender.setUsername(authuser); // use valid gmail address
         mailSender.setPassword(authpwd); // use password of the above gmail account
 
-        Properties props = mailSender.getJavaMailProperties();
-        props.put("mail.transport.protocol", "smtp");
-        props.put("mail.smtp.auth", "true");
-        props.put("mail.debug", "true");
-
-        props.put("mail.smtp.starttls.enable", "true");
+        mailSender.setJavaMailProperties(smtpSessionProperties());
 
         try {
             SimpleMailMessage message = new SimpleMailMessage();
@@ -86,6 +81,16 @@ public class GmailBackedPlatformEmailService implements PlatformEmailService {
         } catch (Exception e) {
             throw new PlatformEmailSendException(e);
         }
+    }
+
+    static Properties smtpSessionProperties() {
+        Properties props = new Properties();
+        props.put("mail.transport.protocol", "smtp");
+        props.put("mail.smtp.auth", "true");
+        props.put("mail.debug", "true");
+        props.put("mail.smtp.starttls.enable", "true");
+        SmtpCertificateVerification.verifyChainAndHostname(props);
+        return props;
     }
 
     @Override
