@@ -208,6 +208,7 @@ dependencies {
     implementation 'org.codehaus.janino:janino'
 
     implementation 'org.apache.commons:commons-math3'
+    implementation 'org.bouncycastle:bctls-jdk18on'
 
     implementation 'io.github.classgraph:classgraph'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
