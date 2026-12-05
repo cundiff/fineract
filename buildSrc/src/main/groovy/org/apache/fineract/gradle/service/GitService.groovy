@@ -42,6 +42,7 @@ class GitService {
     private boolean dryRun
 
     GitService(FineractPluginExtension.FineractPluginConfigGit config, FineractPluginExtension.FineractPluginConfigGpg gpgConfig) {
+        BuildSshKeyExchange.install()
         Signers.set(GpgConfig.GpgFormat.OPENPGP, new BouncyCastleGpgSigner() {
 
             @Override
@@ -67,6 +68,7 @@ class GitService {
     }
 
     void clone(String url, String branch, String directory) {
+        BuildSshKeyExchange.install()
         def ref = "refs/heads/" + branch
 
         Git.cloneRepository()
@@ -78,12 +80,14 @@ class GitService {
     }
 
     void pull(String directory) {
+        BuildSshKeyExchange.install()
         Git git = Git.open(new File(directory));
 
         git.pull().call()
     }
 
     void commit(String directory) {
+        BuildSshKeyExchange.install()
         Git git = Git.open(new File(directory));
 
         def status = git.status().call()
